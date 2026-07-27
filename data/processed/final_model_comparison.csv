@@ -1,0 +1,7 @@
+model,precision,recall,f1,roc_auc,pr_auc
+LogReg + class_weight,0.118,0.558,0.194,0.613,0.141
+XGBoost + scale_pos_weight,0.128,0.345,0.186,0.585,0.122
+XGBoost + SMOTE,0.214,0.01,0.018,0.593,0.121
+RandomForest + class_weight,0.0,0.0,0.0,0.581,0.114
+RandomForest + SMOTE,0.125,0.021,0.035,0.588,0.113
+LogReg + SMOTE,0.112,0.242,0.153,0.558,0.105
