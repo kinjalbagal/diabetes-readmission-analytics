@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diabetes Readmission Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+:root {
+  --bg-page: #f4f5f7;
+  --bg-card: #ffffff;
+  --bg-header: #1f3a5f;
+  --accent: #2f6690;
+  --accent-2: #d1495b;
+  --text-primary: #1c2530;
+  --text-secondary: #6b7787;
+  --text-on-dark: #eef2f6;
+  --border: #e3e6ea;
+  --radius: 10px;
+  --gap: 18px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+.dashboard-container { max-width: 1180px; margin: 0 auto; padding: 20px; }
+.dashboard-header {
+  background: var(--bg-header);
+  color: var(--text-on-dark);
+  padding: 22px 26px;
+  border-radius: var(--radius);
+  margin-bottom: var(--gap);
+}
+.dashboard-header h1 { margin: 0 0 4px 0; font-size: 21px; font-weight: 650; }
+.dashboard-header p { margin: 0; font-size: 13px; color: rgba(238,242,246,0.75); }
+.tabs {
+  display: flex; gap: 6px; margin-bottom: var(--gap);
+  background: var(--bg-card); border-radius: var(--radius); padding: 6px;
+  border: 1px solid var(--border);
+}
+.tab-btn {
+  flex: 1; padding: 10px 14px; border: none; border-radius: 7px; background: transparent;
+  color: var(--text-secondary); font-size: 13.5px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s;
+}
+.tab-btn.active { background: var(--accent); color: white; }
+.tab-btn:hover:not(.active) { background: #eef1f4; }
+.page { display: none; }
+.page.active { display: block; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.kpi-card {
+  background: var(--bg-card); border-radius: var(--radius); padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border);
+}
+.kpi-label { font-size: 11.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+.kpi-value { font-size: 25px; font-weight: 700; color: var(--text-primary); }
+.kpi-sub { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--gap); margin-bottom: var(--gap); }
+.chart-container {
+  background: var(--bg-card); border-radius: var(--radius); padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid var(--border);
+}
+.chart-container.full { grid-column: 1 / -1; }
+.chart-container h3 { font-size: 13.5px; font-weight: 650; margin: 0 0 4px 0; }
+.chart-container .subtitle { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; }
+.chart-container canvas { max-height: 300px; }
+.callout {
+  background: #fef7f0; border-left: 4px solid var(--accent-2); border-radius: 6px;
+  padding: 12px 16px; font-size: 13px; color: var(--text-primary); margin-top: 12px;
+}
+.model-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.model-table thead th {
+  text-align: left; padding: 9px 10px; border-bottom: 2px solid var(--border);
+  color: var(--text-secondary); font-weight: 650; font-size: 11.5px; text-transform: uppercase;
+}
+.model-table tbody td { padding: 9px 10px; border-bottom: 1px solid #f0f0f0; }
+.model-table tbody tr.best { background: #eef7f1; font-weight: 650; }
+.footer-note { font-size: 11.5px; color: var(--text-secondary); text-align: center; margin-top: 24px; padding-bottom: 10px; }
+.threshold-box {
+  background: var(--bg-card); border-radius: var(--radius); padding: 18px 20px;
+  border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.threshold-box h3 { margin-top: 0; font-size: 13.5px; }
+.confusion-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-width: 320px; margin: 14px 0;
+}
+.confusion-cell { padding: 14px; border-radius: 8px; text-align: center; font-size: 12px; }
+.confusion-cell .num { font-size: 20px; font-weight: 700; display: block; margin-bottom: 2px; }
+.cc-tn { background: #eef2f6; }
+.cc-fp { background: #fdf1e8; }
+.cc-fn { background: #fbeaea; }
+.cc-tp { background: #eaf5ee; }
+@media (max-width: 700px) {
+  .kpi-row { grid-template-columns: repeat(2, 1fr); }
+  .tabs { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <h1>Diabetes Patient Readmission &amp; Hospital Utilization Analytics</h1>
+    <p>101,766 encounters · 71,518 patients · Diabetes 130-US Hospitals (1999–2008) · UCI ML Repository</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-page="exec">Executive Summary</button>
+    <button class="tab-btn" data-page="drivers">Readmission Drivers</button>
+    <button class="tab-btn" data-page="model">Model Insights</button>
+  </div>
+
+  <!-- PAGE 1: EXECUTIVE SUMMARY -->
+  <section class="page active" id="page-exec">
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-label">Total Encounters</div><div class="kpi-value">101,766</div></div>
+      <div class="kpi-card"><div class="kpi-label">Unique Patients</div><div class="kpi-value">71,518</div></div>
+      <div class="kpi-card"><div class="kpi-label">30-Day Readmission Rate</div><div class="kpi-value">11.16%</div></div>
+      <div class="kpi-card"><div class="kpi-label">Avg. Length of Stay</div><div class="kpi-value">4.40 <span style="font-size:14px;font-weight:500;">days</span></div></div>
+      <div class="kpi-card"><div class="kpi-label">High-Utilizer Rate</div><div class="kpi-value">6.93%</div><div class="kpi-sub">3+ prior inpatient visits</div></div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-container full">
+        <h3>30-Day Readmission Rate by Prior Inpatient Visits</h3>
+        <div class="subtitle">The strongest, most monotonic relationship in the dataset</div>
+        <canvas id="chart-utilization"></canvas>
+        <div class="callout">
+          High-utilizer patients (3+ prior inpatient visits) — just 6.93% of encounters — are readmitted at
+          <strong>25.66%</strong> within 30 days, vs. <strong>10.08%</strong> for everyone else. A 2.5x gap.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 2: READMISSION DRIVERS -->
+  <section class="page" id="page-drivers">
+    <div class="chart-row">
+      <div class="chart-container">
+        <h3>Readmission Rate by Primary Diagnosis Category</h3>
+        <div class="subtitle">Categories with &gt;500 encounters only</div>
+        <canvas id="chart-diag"></canvas>
+      </div>
+      <div class="chart-container">
+        <h3>Readmission Rate by Discharge Disposition</h3>
+        <div class="subtitle">Top 8 by volume</div>
+        <canvas id="chart-discharge"></canvas>
+      </div>
+      <div class="chart-container full">
+        <h3>Readmission Rate by Age Band</h3>
+        <canvas id="chart-age"></canvas>
+        <div class="callout">
+          Patients discharged to another rehab facility are readmitted at <strong>27.7%</strong> — nearly 3x the
+          9.3% rate for patients discharged straight home. "Expired" shows 0% by definition (a patient who died
+          cannot be readmitted) — an interpretation note, not a finding.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: MODEL INSIGHTS -->
+  <section class="page" id="page-model">
+    <div class="chart-row">
+      <div class="chart-container full">
+        <h3>Model Comparison: Class Weighting vs. SMOTE, Across Three Model Families</h3>
+        <div class="subtitle">Accuracy excluded deliberately — with an 11.16% positive class, it would be misleading</div>
+        <table class="model-table" id="model-table"></table>
+      </div>
+      <div class="chart-container">
+        <h3>Precision / Recall / F1 by Model</h3>
+        <canvas id="chart-model-bars"></canvas>
+      </div>
+      <div class="threshold-box">
+        <h3>Chosen Operating Point</h3>
+        <p style="font-size:13px; color:var(--text-secondary); margin-top:0;">
+          Best model by PR-AUC: <strong>Logistic Regression + class weighting</strong>.
+          Threshold tuned for ~70% recall (0.466), not the default 0.5.
+        </p>
+        <div class="confusion-grid">
+          <div class="confusion-cell cc-tn"><span class="num">5,822</span>True Negative</div>
+          <div class="confusion-cell cc-fp"><span class="num">7,223</span>False Positive</div>
+          <div class="confusion-cell cc-fn"><span class="num">378</span>False Negative</div>
+          <div class="confusion-cell cc-tp"><span class="num">881</span>True Positive</div>
+        </div>
+        <div class="callout">
+          At this threshold: <strong>70.0% recall</strong>, <strong>10.9% precision</strong>. Catching 7 in 10
+          true readmissions is worth the false-alarm cost, given a missed readmission is far costlier than an
+          unnecessary follow-up call.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-note">Built from a live PostgreSQL analysis · all figures sourced from executed SQL queries and the modeling notebook</div>
+</div>
+
+<script>
+const DATA = {
+  kpis: {"total_encounters": 101766, "total_patients": 71518, "readmit_rate": 11.16, "avg_los": 4.4, "high_util_rate": 6.93, "med_change_rate": 46.2},
+  readmit_by_utilization: [
+    {"bucket": "0", "encounters": 67630, "readmit_rate": 8.44},
+    {"bucket": "1", "encounters": 19521, "readmit_rate": 12.92},
+    {"bucket": "2", "encounters": 7566, "readmit_rate": 17.43},
+    {"bucket": "3", "encounters": 3411, "readmit_rate": 20.29},
+    {"bucket": "4+", "encounters": 3638, "readmit_rate": 30.7}
+  ],
+  readmit_by_diag: [
+    {"category": "Diabetes", "encounters": 8757, "readmit_rate": 12.98},
+    {"category": "Injury", "encounters": 6974, "readmit_rate": 12.25},
+    {"category": "Other", "encounters": 18172, "readmit_rate": 11.48},
+    {"category": "Circulatory", "encounters": 30437, "readmit_rate": 11.45},
+    {"category": "Genitourinary", "encounters": 5117, "readmit_rate": 10.85},
+    {"category": "Digestive", "encounters": 9475, "readmit_rate": 10.71},
+    {"category": "Neoplasms", "encounters": 3433, "readmit_rate": 10.08},
+    {"category": "Respiratory", "encounters": 14423, "readmit_rate": 9.73},
+    {"category": "Musculoskeletal", "encounters": 4957, "readmit_rate": 9.5}
+  ],
+  readmit_by_discharge: [
+    {"category": "Discharged to home", "encounters": 60234, "readmit_rate": 9.3},
+    {"category": "Transferred to SNF", "encounters": 13954, "readmit_rate": 14.66},
+    {"category": "Home with health service", "encounters": 12902, "readmit_rate": 12.7},
+    {"category": "Not mapped / unknown", "encounters": 3691, "readmit_rate": 12.44},
+    {"category": "Another short-term hospital", "encounters": 2128, "readmit_rate": 16.07},
+    {"category": "Another rehab facility", "encounters": 1993, "readmit_rate": 27.7},
+    {"category": "Expired", "encounters": 1642, "readmit_rate": 0.0},
+    {"category": "Another inpatient institution", "encounters": 1184, "readmit_rate": 20.86}
+  ],
+  readmit_by_age: [
+    {"age_band": "[0-10)", "encounters": 163, "readmit_rate": 1.84},
+    {"age_band": "[10-20)", "encounters": 723, "readmit_rate": 8.16},
+    {"age_band": "[20-30)", "encounters": 1683, "readmit_rate": 13.84},
+    {"age_band": "[30-40)", "encounters": 3842, "readmit_rate": 10.93},
+    {"age_band": "[40-50)", "encounters": 9943, "readmit_rate": 10.91},
+    {"age_band": "[50-60)", "encounters": 17393, "readmit_rate": 9.65},
+    {"age_band": "[60-70)", "encounters": 22559, "readmit_rate": 11.12},
+    {"age_band": "[70-80)", "encounters": 26117, "readmit_rate": 11.78},
+    {"age_band": "[80-90)", "encounters": 16789, "readmit_rate": 12.05},
+    {"age_band": "[90-100)", "encounters": 2554, "readmit_rate": 10.57}
+  ],
+  model_comparison: [
+    {"model": "LogReg + class_weight", "precision": 0.118, "recall": 0.558, "f1": 0.194, "roc_auc": 0.613, "pr_auc": 0.141},
+    {"model": "XGBoost + scale_pos_weight", "precision": 0.128, "recall": 0.345, "f1": 0.186, "roc_auc": 0.585, "pr_auc": 0.122},
+    {"model": "XGBoost + SMOTE", "precision": 0.214, "recall": 0.01, "f1": 0.018, "roc_auc": 0.593, "pr_auc": 0.121},
+    {"model": "RandomForest + class_weight", "precision": 0.0, "recall": 0.0, "f1": 0.0, "roc_auc": 0.581, "pr_auc": 0.114},
+    {"model": "RandomForest + SMOTE", "precision": 0.125, "recall": 0.021, "f1": 0.035, "roc_auc": 0.588, "pr_auc": 0.113},
+    {"model": "LogReg + SMOTE", "precision": 0.112, "recall": 0.242, "f1": 0.153, "roc_auc": 0.558, "pr_auc": 0.105}
+  ]
+};
+
+const PALETTE = ['#2f6690', '#d1495b', '#79a339', '#e6a532', '#7d5ba6', '#3fa7a1', '#c26b3e', '#5a6b8c', '#a04668'];
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('page-' + btn.dataset.page).classList.add('active');
+  });
+});
+
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+Chart.defaults.font.size = 11.5;
+
+// Chart 1: readmit by utilization
+new Chart(document.getElementById('chart-utilization'), {
+  type: 'bar',
+  data: {
+    labels: DATA.readmit_by_utilization.map(d => d.bucket + ' prior visits'),
+    datasets: [{
+      label: 'Readmission Rate (%)',
+      data: DATA.readmit_by_utilization.map(d => d.readmit_rate),
+      backgroundColor: PALETTE[1],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + '% readmitted' } } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+  }
+});
+
+// Chart 2: readmit by diag category
+new Chart(document.getElementById('chart-diag'), {
+  type: 'bar',
+  data: {
+    labels: DATA.readmit_by_diag.map(d => d.category),
+    datasets: [{
+      label: 'Readmission Rate (%)',
+      data: DATA.readmit_by_diag.map(d => d.readmit_rate),
+      backgroundColor: PALETTE[0],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+  }
+});
+
+// Chart 3: readmit by discharge
+new Chart(document.getElementById('chart-discharge'), {
+  type: 'bar',
+  data: {
+    labels: DATA.readmit_by_discharge.map(d => d.category),
+    datasets: [{
+      label: 'Readmission Rate (%)',
+      data: DATA.readmit_by_discharge.map(d => d.readmit_rate),
+      backgroundColor: DATA.readmit_by_discharge.map(d => d.category === 'Another rehab facility' ? PALETTE[1] : PALETTE[0]),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+  }
+});
+
+// Chart 4: readmit by age
+new Chart(document.getElementById('chart-age'), {
+  type: 'line',
+  data: {
+    labels: DATA.readmit_by_age.map(d => d.age_band),
+    datasets: [{
+      label: 'Readmission Rate (%)',
+      data: DATA.readmit_by_age.map(d => d.readmit_rate),
+      borderColor: PALETTE[0],
+      backgroundColor: PALETTE[0] + '20',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+  }
+});
+
+// Model table
+const bestModel = DATA.model_comparison.reduce((a, b) => a.pr_auc > b.pr_auc ? a : b);
+const table = document.getElementById('model-table');
+table.innerHTML = `
+  <thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th></tr></thead>
+  <tbody>
+    ${DATA.model_comparison.sort((a,b) => b.pr_auc - a.pr_auc).map(m => `
+      <tr class="${m.model === bestModel.model ? 'best' : ''}">
+        <td>${m.model}${m.model === bestModel.model ? ' ★' : ''}</td>
+        <td>${m.precision.toFixed(3)}</td>
+        <td>${m.recall.toFixed(3)}</td>
+        <td>${m.f1.toFixed(3)}</td>
+        <td>${m.roc_auc.toFixed(3)}</td>
+        <td>${m.pr_auc.toFixed(3)}</td>
+      </tr>
+    `).join('')}
+  </tbody>
+`;
+
+// Model bar chart
+new Chart(document.getElementById('chart-model-bars'), {
+  type: 'bar',
+  data: {
+    labels: DATA.model_comparison.map(d => d.model),
+    datasets: [
+      { label: 'Precision', data: DATA.model_comparison.map(d => d.precision), backgroundColor: PALETTE[0] },
+      { label: 'Recall', data: DATA.model_comparison.map(d => d.recall), backgroundColor: PALETTE[1] },
+      { label: 'F1', data: DATA.model_comparison.map(d => d.f1), backgroundColor: PALETTE[2] },
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { x: { ticks: { font: { size: 9 } } }, y: { beginAtZero: true } }
+  }
+});
+</script>
+</body>
+</html>

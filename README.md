@@ -83,6 +83,9 @@ diabetes-readmission-analytics/
 │   └── modeling.ipynb
 ├── powerbi/
 │   └── dashboard_spec.md      # DAX measures + 3-page layout (build .pbix locally)
+├── tableau/
+│   └── build_spec.md          # Tableau Public build instructions (Mac-friendly alternative)
+├── dashboard.html             # standalone interactive dashboard, viewable immediately
 ├── images/                    # charts exported from the notebooks
 ├── docs/
 │   ├── data_dictionary.md
