@@ -1,5 +1,5 @@
 -- =====================================================================
--- Views feeding the Power BI dashboard.
+-- Views feeding the interactive HTML dashboard (dashboard.html).
 -- Rationale: the dashboard should read from a stable, documented view
 -- layer instead of joining raw tables in DAX/Power Query -- this keeps
 -- business logic (e.g. what counts as a "high utilizer") in one place.

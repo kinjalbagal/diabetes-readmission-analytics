@@ -11,7 +11,8 @@ patients, 1999–2008), I built a PostgreSQL data layer, an 18-query SQL
 analytics suite, and a 30-day readmission risk classifier.
 
 **Stack:** PostgreSQL, Python (pandas, scikit-learn, imbalanced-learn,
-XGBoost), SQL, Power BI.
+XGBoost), SQL, and an interactive HTML/JS analytics dashboard (deployed
+as a static site — no BI license or desktop app required to view it).
 
 **The technical decision I want to highlight:** the target is imbalanced
 — only 11.16% of encounters are readmitted within 30 days. It would have

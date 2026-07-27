@@ -1,7 +1,7 @@
 -- =====================================================================
--- Executive KPI queries -- these feed the "Executive Summary" Power BI
--- page and are also the numbers referenced in docs/interview-prep.md
--- and the LinkedIn case study.
+-- Executive KPI queries -- these feed the "Executive Summary" tab of
+-- the interactive HTML dashboard (dashboard.html) and are also the
+-- numbers referenced in docs/interview-prep.md and the LinkedIn case study.
 -- =====================================================================
 
 -- KPI 1: 30-Day Readmission Rate
