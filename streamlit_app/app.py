@@ -254,7 +254,7 @@ with tab3:
         melted = model_df.melt(id_vars="model", value_vars=["precision", "recall", "f1"], var_name="metric", value_name="value")
         fig = px.bar(
             melted, x="model", y="value", color="metric", barmode="group",
-            color_discrete_sequence=["#2f6690", "#d1495b", "#79a339"],
+            color_discrete_sequence=["#2f6690", "#d1495b", "#4a7c3f"],
         )
         fig.update_layout(height=400, xaxis_tickangle=-30)
         st.plotly_chart(fig, use_container_width=True)
