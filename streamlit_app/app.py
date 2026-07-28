@@ -153,7 +153,7 @@ with tab1:
         color_discrete_sequence=["#d1495b"],
     )
     fig.update_layout(showlegend=False, height=400)
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig, use_container_width=True)
 
     if not util_summary["encounters"].isna().all():
         high_rate = util_summary.loc[util_summary["util_bin"] == "4+", "readmit_rate"]
@@ -188,7 +188,7 @@ with tab2:
             color_discrete_sequence=["#2f6690"],
         )
         fig.update_layout(height=380)
-        st.plotly_chart(fig, width='stretch')
+        st.plotly_chart(fig, use_container_width=True)
 
     with right:
         st.subheader("Readmission Rate by Discharge Disposition")
@@ -209,7 +209,7 @@ with tab2:
             color_discrete_sequence=["#2f6690"],
         )
         fig.update_layout(height=380)
-        st.plotly_chart(fig, width='stretch')
+        st.plotly_chart(fig, use_container_width=True)
 
     st.subheader("Readmission Rate by Age Band")
     age_order = ["[0-10)", "[10-20)", "[20-30)", "[30-40)", "[40-50)", "[50-60)", "[60-70)", "[70-80)", "[80-90)", "[90-100)"]
@@ -226,7 +226,7 @@ with tab2:
     )
     fig.update_traces(line_color="#2f6690")
     fig.update_layout(height=350)
-    st.plotly_chart(fig, width='stretch')
+    st.plotly_chart(fig, use_container_width=True)
 
     st.markdown(
         "> Patients discharged to another rehab facility show a notably higher readmission rate than "
@@ -255,7 +255,7 @@ with tab3:
         model_df_sorted.style.apply(highlight_best, axis=1).format(
             {"precision": "{:.3f}", "recall": "{:.3f}", "f1": "{:.3f}", "roc_auc": "{:.3f}", "pr_auc": "{:.3f}"}
         ),
-        width='stretch',
+        use_container_width=True,
         hide_index=True,
     )
 
@@ -269,7 +269,7 @@ with tab3:
             color_discrete_sequence=["#2f6690", "#d1495b", "#79a339"],
         )
         fig.update_layout(height=400, xaxis_tickangle=-30)
-        st.plotly_chart(fig, width='stretch')
+        st.plotly_chart(fig, use_container_width=True)
 
     with col2:
         st.subheader("Chosen Operating Point")
@@ -288,7 +288,7 @@ with tab3:
             showscale=False,
         ))
         cm.update_layout(height=280, margin=dict(l=10, r=10, t=10, b=10))
-        st.plotly_chart(cm, width='stretch')
+        st.plotly_chart(cm, use_container_width=True)
 
         st.markdown(
             "At this threshold: **70.0% recall**, **10.9% precision**. Catching 7 in 10 true readmissions "
