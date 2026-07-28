@@ -3,12 +3,12 @@
 End-to-end healthcare data analytics project: a PostgreSQL data layer, an
 18-query curated SQL analytics suite, exploratory analysis, a 30-day
 readmission risk classifier (with class imbalance treated as a
-first-class design decision), and an interactive HTML analytics
-dashboard — built on a real, public clinical dataset. Scoped
+first-class design decision), and two interactive dashboards (HTML/JS
+and Streamlit) — built on a real, public clinical dataset. Scoped
 deliberately: depth over quantity, so every component is something one
 person can build, explain, and defend.
 
-🌐 **Live Dashboard:** [add link after deploying — see "Deploying the dashboard" below]
+🌐 **Live Dashboard:** [add link after deploying — see "Interactive dashboards" below]
 📂 **Repository:** [this repo]
 📄 **Technical write-up:** [`docs/interview-prep.md`](docs/interview-prep.md)
 
@@ -42,7 +42,7 @@ Hospital Readmission Rates." *BioMed Research International.*
 | Analytics | SQL (window functions, CTEs, subqueries), pandas |
 | Modeling | scikit-learn, imbalanced-learn (SMOTE), XGBoost |
 | Visualization (EDA) | matplotlib, seaborn |
-| Dashboard | HTML, CSS, vanilla JavaScript, Chart.js (no build step — opens directly in a browser) |
+| Dashboard | Two options — see [Interactive dashboards](#interactive-dashboards) below: (1) HTML/CSS/JS + Chart.js, zero install; (2) Streamlit + Plotly, Python-native |
 | Notebooks | Jupyter (via jupytext, executed end-to-end) |
 | Version control | Git |
 
@@ -60,8 +60,8 @@ SQL Analytics Layer (sql/queries/, sql/views/) — 18 queries + dashboard views
    ┌────┴────┐
    ↓         ↓
 Interactive   Python Modeling (python/modeling.py)
-HTML          Readmission risk classifier
-Dashboard       ↓
+Dashboards    Readmission risk classifier
+(HTML + Streamlit)  ↓
    ↓         ↓
    └────┬────┘
         ↓
@@ -99,12 +99,51 @@ grounded in a real query or model result):
 Every number above is sourced directly from an executed SQL query or the
 modeling notebook's output — see [Verifying the numbers](#verifying-the-numbers).
 
-## Interactive dashboard
+## Interactive dashboards
+
+Two dashboard implementations, same underlying data and findings —
+pick whichever fits how you want to show it:
+
+| | `dashboard.html` | Streamlit app |
+|---|---|---|
+| Setup to view | None — double-click, opens in any browser | `pip install -r requirements.txt` then `streamlit run streamlit_app/app.py` |
+| Filtering | Age Band, Diagnosis Category, Gender, Race, Readmission Status | Same 5 filters, plus multi-select (choose several values per filter at once) |
+| Charts | Chart.js | Plotly (native zoom/pan/hover on every chart) |
+| Free public hosting | GitHub Pages | Streamlit Community Cloud |
+| Best for | Instant viewing, zero setup, embedding in a static site | Demonstrating Python/pandas fluency directly, richer filtering |
+
+### Streamlit app
+
+**Run locally:**
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app/app.py
+```
+Opens at `http://localhost:8501`. Reads directly from the CSVs in
+`data/processed/` — no database connection required, which is also
+what makes it deployable straight from GitHub with no server to manage.
+
+**Deploy for free (no desktop app required):**
+1. Push this repo to GitHub
+2. Go to [share.streamlit.io](https://share.streamlit.io), sign in with
+   GitHub
+3. Click **New app**, point it at this repo and `streamlit_app/app.py`
+4. It builds and gives you a public `*.streamlit.app` URL
+
+**Executive Summary**
+![Streamlit Executive Summary tab](images/streamlit_executive_summary.png)
+
+**Readmission Drivers**
+![Streamlit Readmission Drivers tab](images/streamlit_readmission_drivers.png)
+
+**Model Insights**
+![Streamlit Model Insights tab](images/streamlit_model_insights.png)
+
+### HTML dashboard
 
 `dashboard.html` is a self-contained, no-install analytics dashboard —
-opens directly in any browser. Three tabs, with live filtering
-(Age Band, Diagnosis Category, Gender, Race, Readmission Status) on the
-cohort-level charts and KPIs.
+opens directly in any browser, no Python runtime needed. Same three
+tabs and filters, pre-aggregated data embedded directly in the file.
 
 **Executive Summary**
 ![Executive Summary tab](images/dashboard_executive_summary.png)
@@ -115,11 +154,7 @@ cohort-level charts and KPIs.
 **Model Insights**
 ![Model Insights tab](images/dashboard_model_insights.png)
 
-### Deploying the dashboard
-
-`dashboard.html` has no dependencies beyond a CDN-hosted Chart.js
-script, so it deploys as a static site with zero configuration:
-
+**Deploy for free:**
 1. In the repo's GitHub settings, go to **Settings → Pages**
 2. Under **Source**, select the branch (usually `main`) and root folder
 3. GitHub will publish it at `https://<your-username>.github.io/<repo-name>/dashboard.html`
@@ -144,6 +179,8 @@ diabetes-readmission-analytics/
 │   ├── eda.py / eda.ipynb           # paired via jupytext — .py is the
 │   ├── modeling.py / modeling.ipynb # readable diff, .ipynb is executed w/ outputs
 ├── dashboard.html                # standalone interactive dashboard
+├── streamlit_app/
+│   └── app.py                    # Streamlit dashboard (reads data/processed/ CSVs)
 ├── images/                       # charts + dashboard screenshots
 ├── docs/
 │   ├── data_dictionary.md
@@ -180,8 +217,11 @@ jupyter notebook modeling.ipynb
 psql -d diabetes_readmission -f ../sql/queries/business_queries.sql
 psql -d diabetes_readmission -f ../sql/queries/kpi_queries.sql
 
-# 8. Open the dashboard — no server needed
+# 8. Open the HTML dashboard — no server needed
 open ../dashboard.html   # or just double-click it
+
+# 9. Or run the Streamlit dashboard
+streamlit run ../streamlit_app/app.py
 ```
 
 ## Verifying the numbers
@@ -215,9 +255,14 @@ estimated:
   analytical judgment and defensibility over syntax-recall volume; each
   query maps to a specific business question, not a bucketing variant of
   one already asked.
-- **Dashboard built as static HTML/JS instead of Power BI or Tableau** —
-  no proprietary desktop software required to build, view, or share it;
-  deploys as a free static site (e.g. GitHub Pages) with a real public URL.
+- **Dashboards built as static HTML/JS and Streamlit instead of Power BI
+  or Tableau** — no proprietary desktop software required to build, view,
+  or share either one; both deploy for free with a real public URL
+  (GitHub Pages and Streamlit Community Cloud, respectively).
+- **Streamlit app reads from `data/processed/` CSVs, not a live database
+  connection** — a deliberate portability choice, since Streamlit
+  Community Cloud can't reach a local PostgreSQL instance. This keeps
+  the deployed app self-contained and reproducible from the repo alone.
 
 ## Limitations
 
