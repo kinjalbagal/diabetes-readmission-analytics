@@ -4,7 +4,7 @@
 #
 # This notebook is the core differentiator of the project: a 30-day
 # readmission risk classifier, built with class imbalance treated as an
-# explicit, compared design decision -- not a default hyperparameter choice.
+# explicit, compared design decision, not a default hyperparameter choice.
 #
 # Structure:
 # 1. Build the modeling dataset (with an explicit dedup decision)
@@ -40,13 +40,13 @@ RANDOM_STATE = 42
 # ## 1. Build the modeling dataset
 #
 # **Dedup decision (documented explicitly, per project scope):** the source
-# data has 101,766 encounters across 71,518 unique patients -- meaning
+# data has 101,766 encounters across 71,518 unique patients, meaning
 # ~30K patients appear more than once. If we split encounters into
 # train/test at random, the *same patient* could appear in both sets,
 # which leaks patient-specific signal across the split and inflates
 # apparent performance. To avoid this, the modeling dataset uses **one
 # encounter per patient** (their first, chronologically by encounter_id).
-# This trades away ~30K rows of data for a valid, leakage-free evaluation --
+# This trades away ~30K rows of data for a valid, leakage-free evaluation,
 # the right trade for a model whose credibility depends on honest metrics.
 
 # %%
@@ -117,7 +117,7 @@ preprocessor = ColumnTransformer([
 #   samples, but doesn't add information.
 # - **SMOTE**: synthesize new minority-class examples by interpolating
 #   between real ones. Applied via `SMOTENC` (the categorical-aware
-#   variant, since our feature set is mixed numeric/categorical) -- and
+#   variant, since our feature set is mixed numeric/categorical), and
 #   critically, fit only on the **training set**, after the split, so the
 #   test set stays untouched and evaluation stays honest.
 
@@ -134,7 +134,7 @@ def evaluate(name, y_true, y_pred, y_proba):
 
 results = []
 
-# --- Preprocess once (dense arrays needed for SMOTENC) ---
+# Preprocess once (dense arrays needed for SMOTENC)
 X_train_enc = preprocessor.fit_transform(X_train)
 X_test_enc = preprocessor.transform(X_test)
 if hasattr(X_train_enc, "toarray"):
@@ -144,10 +144,10 @@ if hasattr(X_train_enc, "toarray"):
 n_numeric = len(numeric_features)
 cat_indices = list(range(n_numeric, X_train_enc.shape[1]))  # one-hot cols are categorical-derived
 
-# --- SMOTE resampling (train only) ---
+# SMOTE resampling (train only)
 smote = SMOTENC(categorical_features=cat_indices, random_state=RANDOM_STATE)
 X_train_smote, y_train_smote = smote.fit_resample(X_train_enc, y_train)
-print(f"After SMOTE -- train positive rate: {y_train_smote.mean()*100:.2f}% (balanced to ~50%)")
+print(f"After SMOTE, train positive rate: {y_train_smote.mean()*100:.2f}% (balanced to ~50%)")
 
 # %% [markdown]
 # ### 4a. Logistic Regression: class-weighted vs. SMOTE
@@ -208,7 +208,7 @@ results.append(evaluate("XGBoost + SMOTE", y_test, pred, proba))
 
 # %% [markdown]
 # ## 5. Model comparison table
-# Accuracy is deliberately excluded -- see docs/interview-prep.md for why.
+# Accuracy is deliberately excluded. See docs/interview-prep.md for why.
 
 # %%
 results_df = pd.DataFrame(results).sort_values("pr_auc", ascending=False)
@@ -226,26 +226,26 @@ plt.show()
 
 # %% [markdown]
 # PR-AUC (not ROC-AUC) is used as the primary ranking metric for model
-# selection here -- with an ~11% positive class, ROC-AUC can look
+# selection here. With an ~11% positive class, ROC-AUC can look
 # deceptively strong because it's dominated by the large true-negative
 # volume; PR-AUC is more sensitive to how well the model actually
 # distinguishes the minority (readmitted) class, which is the class that
 # matters operationally.
 
 # %% [markdown]
-# ## 6. Threshold selection -- the clinical trade-off
+# ## 6. Threshold selection: the clinical trade-off
 #
 # The default 0.5 probability threshold is not clinically motivated. In
 # this problem:
 # - **False negative** (missed high-risk patient) = a preventable
-#   readmission slips through with no intervention -- costly both to the
+#   readmission slips through with no intervention, costly both to the
 #   patient and to the hospital (CMS readmission penalties).
 # - **False positive** (flagged low-risk patient) = a follow-up call or
-#   care-coordination check that turns out not to have been necessary --
+#   care-coordination check that turns out not to have been necessary,
 #   low cost, low harm.
 #
 # Given this asymmetry, the operating threshold is tuned to prioritize
-# **recall** over precision -- catching more true readmissions is worth
+# **recall** over precision. Catching more true readmissions is worth
 # more false alarms, up to a point. The threshold below is chosen to
 # target roughly 70% recall and report the precision trade-off explicitly,
 # rather than silently accepting whatever the default threshold gives.
@@ -271,7 +271,7 @@ target_recall = 0.70
 idx = np.argmin(np.abs(recalls[:-1] - target_recall))
 chosen_threshold = thresholds[idx]
 print(f"Chosen threshold for ~{target_recall*100:.0f}% recall: {chosen_threshold:.3f}")
-print(f"At this threshold -- precision: {precisions[idx]:.3f}, recall: {recalls[idx]:.3f}")
+print(f"At this threshold, precision: {precisions[idx]:.3f}, recall: {recalls[idx]:.3f}")
 
 final_pred = (best_proba >= chosen_threshold).astype(int)
 cm = confusion_matrix(y_test, final_pred)
@@ -280,11 +280,11 @@ print(cm)
 
 fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 RocCurveDisplay.from_predictions(y_test, best_proba, ax=axes[0])
-axes[0].set_title(f"ROC Curve -- {best_model_name}")
+axes[0].set_title(f"ROC Curve: {best_model_name}")
 PrecisionRecallDisplay.from_predictions(y_test, best_proba, ax=axes[1])
 axes[1].axhline(precisions[idx], color="red", linestyle="--", alpha=0.5)
 axes[1].axvline(recalls[idx], color="red", linestyle="--", alpha=0.5)
-axes[1].set_title(f"Precision-Recall Curve -- {best_model_name}\n(chosen operating point marked)")
+axes[1].set_title(f"Precision-Recall Curve: {best_model_name}\n(chosen operating point marked)")
 plt.tight_layout()
 plt.savefig("../images/roc_pr_curves.png", dpi=120, bbox_inches="tight")
 plt.show()
@@ -297,7 +297,7 @@ plt.savefig("../images/confusion_matrix.png", dpi=120, bbox_inches="tight")
 plt.show()
 
 # %% [markdown]
-# ## 7. Interpretability -- what drives predicted readmission risk
+# ## 7. Interpretability: what drives predicted readmission risk
 
 # %%
 feature_names = (
@@ -317,7 +317,7 @@ importance_df = importance_df.sort_values("importance", ascending=False).head(15
 
 fig, ax = plt.subplots(figsize=(9, 6))
 sns.barplot(data=importance_df, y="feature", x="importance", ax=ax, color="#4C72B0")
-ax.set_title(f"Top 15 features -- {best_model_name}")
+ax.set_title(f"Top 15 features: {best_model_name}")
 plt.tight_layout()
 plt.savefig("../images/feature_importance.png", dpi=120, bbox_inches="tight")
 plt.show()
@@ -326,7 +326,7 @@ print(importance_df.to_string(index=False))
 # %% [markdown]
 # The top features are expected to be dominated by prior utilization
 # (`number_inpatient`, `number_emergency`) and encounter complexity
-# (`number_diagnoses`, `num_medications`) -- consistent with the EDA
+# (`number_diagnoses`, `num_medications`), consistent with the EDA
 # correlation findings and with clinical intuition (past utilization
 # predicts future utilization). This alignment between the model's
 # learned importance and the descriptive SQL/EDA findings is itself worth

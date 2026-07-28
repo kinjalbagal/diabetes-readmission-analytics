@@ -40,5 +40,5 @@ not clinically relevant to readmission risk).
 ## Lookup tables
 
 `admission_type_lookup`, `discharge_disposition_lookup`,
-`admission_source_lookup` — sourced from `IDS_mapping.csv`, which maps the
+`admission_source_lookup`, sourced from `IDS_mapping.csv`, which maps the
 numeric IDs in the main file to human-readable descriptions.

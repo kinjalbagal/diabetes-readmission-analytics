@@ -6,7 +6,7 @@ Steps (see docs/interview-prep.md for the reasoning behind each):
     1. Load raw CSV, replace '?' sentinel with true NaN
     2. Handle missing data column-by-column (drop / flag-as-category)
     3. Flag first-vs-repeat encounter per patient (no rows are dropped
-       at this stage -- deduplication for modeling happens later, in
+       at this stage. Deduplication for modeling happens later, in
        modeling.ipynb, so the full encounter volume is still available
        for operational/utilization analytics)
     4. Derive: readmitted_30d_flag, diag_category, age_band_mid,
@@ -70,7 +70,7 @@ def icd9_to_category(code):
 def load_ids_mapping(path):
     """The IDS_mapping.csv file stacks three lookup tables, separated by a
     ',' -only row, using CRLF line endings. Parse them out individually
-    rather than assuming a single clean table -- this is a real data-shape
+    rather than assuming a single clean table. This is a real data-shape
     quirk worth handling explicitly."""
     with open(path, "r", encoding="utf-8", newline="") as f:
         raw = f.read()
@@ -111,7 +111,7 @@ def main():
     df.replace("?", np.nan, inplace=True)
     print(f"Loaded {len(df):,} encounters, {df.shape[1]} columns")
 
-    # --- Missing data strategy -----------------------------------------
+    # Missing data strategy:
     # weight: >96% missing -> drop the column entirely, not usable
     # payer_code: ~40% missing, not clinically relevant to readmission -> drop
     # medical_specialty: ~49% missing -> keep, fill as its own category
@@ -125,10 +125,10 @@ def main():
     for c in ["diag_1", "diag_2", "diag_3"]:
         df[c] = df[c].fillna("Missing")
 
-    # --- Encounter ordering per patient ---------------------------------
+    # Encounter ordering per patient:
     # encounter_id is monotonically assigned in the source data, so sorting
     # by it approximates chronological order per patient. We flag (not drop)
-    # each patient's first encounter here -- full-volume operational
+    # each patient's first encounter here. Full-volume operational
     # analytics use every encounter; the modeling notebook decides
     # separately whether to subset to first-encounter-only to avoid
     # patient-level leakage across train/test splits.
@@ -136,7 +136,7 @@ def main():
     df["encounter_seq_for_patient"] = df.groupby("patient_nbr").cumcount() + 1
     df["is_first_encounter"] = df["encounter_seq_for_patient"] == 1
 
-    # --- Derived columns --------------------------------------------------
+    # Derived columns
     df["readmitted_30d_flag"] = df["readmitted"] == "<30"
     df["change_made"] = df["change"] == "Ch"
     df["diabetes_med"] = df["diabetesMed"] == "Yes"
@@ -153,7 +153,7 @@ def main():
 
     print("Derived columns created.")
 
-    # --- Build normalized tables -----------------------------------------
+    # Build normalized tables
     patients = (
         df[df["is_first_encounter"]][["patient_nbr", "race", "gender", "age", "age_band_mid"]]
         .rename(columns={"age": "age_band"})
@@ -201,7 +201,7 @@ def main():
     print(f"medications (long, non-'No' only): {len(medications):,}")
     print(f"readmission_outcomes: {len(readmission_outcomes):,}")
 
-    # --- Save processed CSVs (for reproducibility / inspection without DB) --
+    # Save processed CSVs (for reproducibility and inspection without a DB)
     patients.to_csv(f"{PROCESSED_DIR}/patients.csv", index=False)
     encounters.to_csv(f"{PROCESSED_DIR}/encounters.csv", index=False)
     procedures_labs.to_csv(f"{PROCESSED_DIR}/procedures_labs.csv", index=False)
@@ -209,13 +209,13 @@ def main():
     medications.to_csv(f"{PROCESSED_DIR}/medications.csv", index=False)
     readmission_outcomes.to_csv(f"{PROCESSED_DIR}/readmission_outcomes.csv", index=False)
 
-    # --- Lookup tables from IDS_mapping.csv --------------------------------
+    # Lookup tables from IDS_mapping.csv
     ids_tables = load_ids_mapping(IDS_MAPPING_PATH)
     ids_tables["admission_type"].to_csv(f"{PROCESSED_DIR}/admission_type_lookup.csv", index=False)
     ids_tables["discharge_disposition"].to_csv(f"{PROCESSED_DIR}/discharge_disposition_lookup.csv", index=False)
     ids_tables["admission_source"].to_csv(f"{PROCESSED_DIR}/admission_source_lookup.csv", index=False)
 
-    # --- Load into PostgreSQL ----------------------------------------------
+    # Load into PostgreSQL
     print("Connecting to PostgreSQL...")
     engine = create_engine(DB_URL)
 
@@ -224,9 +224,7 @@ def main():
             conn.execute(text(f.read()))
     print("Schema created.")
 
-    ids_tables["admission_type"].rename(
-        columns={"description": "description"}
-    ).to_sql("admission_type_lookup", engine, if_exists="append", index=False)
+    ids_tables["admission_type"].to_sql("admission_type_lookup", engine, if_exists="append", index=False)
     ids_tables["discharge_disposition"].to_sql(
         "discharge_disposition_lookup", engine, if_exists="append", index=False
     )
@@ -234,9 +232,7 @@ def main():
         "admission_source_lookup", engine, if_exists="append", index=False
     )
     patients.to_sql("patients", engine, if_exists="append", index=False)
-    encounters.rename(columns={"admission_type_id": "admission_type_id"}).to_sql(
-        "encounters", engine, if_exists="append", index=False
-    )
+    encounters.to_sql("encounters", engine, if_exists="append", index=False)
     procedures_labs.to_sql("procedures_labs", engine, if_exists="append", index=False)
     diagnoses.to_sql("diagnoses", engine, if_exists="append", index=False)
     medications.to_sql("medications", engine, if_exists="append", index=False)

@@ -1,5 +1,5 @@
 """
-Diabetes Patient Readmission & Hospital Utilization Analytics — Streamlit Dashboard
+Diabetes Patient Readmission & Hospital Utilization Analytics: Streamlit Dashboard
 
 Reads directly from the processed CSVs in data/processed/ (no database
 connection required), so this deploys as-is on Streamlit Community Cloud
@@ -20,9 +20,7 @@ st.set_page_config(
 
 DATA_DIR = "data/processed"
 
-# ---------------------------------------------------------------------
-# Data loading (cached — reads once per session)
-# ---------------------------------------------------------------------
+# Data loading, cached so it reads once per session
 @st.cache_data
 def load_data():
     encounters = pd.read_csv(f"{DATA_DIR}/encounters.csv")
@@ -59,9 +57,7 @@ def load_model_results():
 df = load_data()
 model_df = load_model_results()
 
-# ---------------------------------------------------------------------
 # Sidebar filters
-# ---------------------------------------------------------------------
 st.sidebar.header("Filters")
 
 age_bands = sorted(df["age_band"].dropna().unique())
@@ -102,9 +98,7 @@ st.sidebar.caption(
     + (" (filtered)" if active_filters else "")
 )
 
-# ---------------------------------------------------------------------
 # Header
-# ---------------------------------------------------------------------
 st.title("🏥 Diabetes Patient Readmission & Hospital Utilization Analytics")
 st.caption(
     "101,766 encounters · 71,518 patients · Diabetes 130-US Hospitals (1999–2008) · UCI ML Repository"
@@ -112,9 +106,7 @@ st.caption(
 
 tab1, tab2, tab3 = st.tabs(["📊 Executive Summary", "🔍 Readmission Drivers", "🤖 Model Insights"])
 
-# ---------------------------------------------------------------------
 # TAB 1: Executive Summary
-# ---------------------------------------------------------------------
 with tab1:
     def readmit_rate(frame):
         if len(frame) == 0:
@@ -131,7 +123,7 @@ with tab1:
 
     if active_filters:
         st.info(
-            f"Filters active — KPIs above reflect the filtered cohort of {len(filtered):,} encounters, "
+            f"Filters active. KPIs above reflect the filtered cohort of {len(filtered):,} encounters, "
             f"not the full dataset. Use **Reset filters** in the sidebar to return to the full population."
         )
 
@@ -161,13 +153,11 @@ with tab1:
         if len(high_rate) and len(zero_rate) and not high_rate.isna().any() and not zero_rate.isna().any():
             st.markdown(
                 f"> High-utilizer patients (3+ prior inpatient visits) are readmitted at a substantially "
-                f"higher rate than first-time patients — **{util_summary[util_summary['util_bin']=='4+']['readmit_rate'].values[0]}%** "
+                f"higher rate than first-time patients, **{util_summary[util_summary['util_bin']=='4+']['readmit_rate'].values[0]}%** "
                 f"at 4+ prior visits vs. **{util_summary[util_summary['util_bin']=='0']['readmit_rate'].values[0]}%** at zero."
             )
 
-# ---------------------------------------------------------------------
 # TAB 2: Readmission Drivers
-# ---------------------------------------------------------------------
 with tab2:
     left, right = st.columns(2)
 
@@ -230,18 +220,16 @@ with tab2:
 
     st.markdown(
         "> Patients discharged to another rehab facility show a notably higher readmission rate than "
-        "those discharged straight home. \"Expired\" shows 0% by definition — a patient who died cannot "
+        "those discharged straight home. \"Expired\" shows 0% by definition, since a patient who died cannot "
         "be readmitted, which is an interpretation note, not a finding."
     )
 
-# ---------------------------------------------------------------------
 # TAB 3: Model Insights
-# ---------------------------------------------------------------------
 with tab3:
     st.subheader("Model Comparison: Class Weighting vs. SMOTE, Across Three Model Families")
     st.caption(
-        "Accuracy excluded deliberately — with an 11.16% positive class, it would be misleading. "
-        "Not affected by the sidebar filters — these are trained-model results on a fixed train/test split, "
+        "Accuracy is excluded deliberately, since with an 11.16% positive class it would be misleading. "
+        "Not affected by the sidebar filters, since these are trained-model results on a fixed train/test split, "
         "not a live data slice."
     )
 
@@ -299,5 +287,5 @@ with tab3:
 st.markdown("---")
 st.caption(
     "Generated from the processed Diabetes 130-US Hospitals dataset via a PostgreSQL analysis pipeline. "
-    "All figures sourced from executed SQL queries and the modeling notebook — none are hard-coded estimates."
+    "All figures sourced from executed SQL queries and the modeling notebook; none are hard-coded estimates."
 )

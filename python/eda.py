@@ -34,7 +34,7 @@ df.head()
 
 # %% [markdown]
 # ## 1. Target class balance
-# This is the single most important chart in the EDA -- it's the reason
+# This is the single most important chart in the EDA. It's the reason
 # accuracy is ruled out as an evaluation metric later in modeling.py.
 
 # %%
@@ -50,10 +50,10 @@ plt.savefig("../images/target_distribution.png", dpi=120, bbox_inches="tight")
 plt.show()
 
 flag_rate = df["readmitted_30d_flag"].mean() * 100
-print(f"30-day readmission rate: {flag_rate:.2f}% -- this is the positive class rate "
+print(f"30-day readmission rate: {flag_rate:.2f}%, the positive class rate "
       f"used for the classifier. A model predicting 'no readmission' for every "
       f"encounter would score ~{100 - flag_rate:.1f}% accuracy while being clinically "
-      f"useless -- this is why accuracy is excluded as an evaluation metric.")
+      f"useless, which is why accuracy is excluded as an evaluation metric.")
 
 # %% [markdown]
 # ## 2. Missingness (post-cleaning, for the columns we kept)
@@ -83,7 +83,7 @@ print(df[numeric_cols].describe().T[["mean", "50%", "std", "min", "max"]])
 # %% [markdown]
 # `number_outpatient`, `number_emergency`, and `number_inpatient` are heavily
 # right-skewed (most patients have 0 prior visits, a small tail has many).
-# These are retained as-is rather than removed as outliers -- high prior
+# These are retained as-is rather than removed as outliers. High prior
 # utilization is precisely the signal we expect to matter for readmission
 # risk, so trimming it would remove the most clinically relevant patients.
 
@@ -103,7 +103,7 @@ plt.show()
 
 # %% [markdown]
 # Correlations are individually weak (expected for a binary clinical outcome
-# with many contributing factors) -- `number_inpatient` and `number_emergency`
+# with many contributing factors). `number_inpatient` and `number_emergency`
 # (prior utilization) are the strongest linear signals, consistent with the
 # clinical intuition that past utilization predicts future utilization.
 # This motivates using tree-based models that can capture non-linear /
@@ -125,7 +125,7 @@ print(chi_df)
 # %% [markdown]
 # All tested categorical features show a statistically significant association
 # with 30-day readmission (p < 0.05), though statistical significance at this
-# sample size (n=101,766) is easy to achieve even for small effects -- chi2
+# sample size (n=101,766) is easy to achieve even for small effects, so chi2
 # magnitude (not just p-value) is used to judge practical relevance.
 
 # %% [markdown]
